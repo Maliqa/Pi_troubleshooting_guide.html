@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PI System — Troubleshooting Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;600;700;800&display=swap');
+
+  :root {
+    --bg: #070b12;
+    --surface: #0d1420;
+    --surface2: #111e30;
+    --border: #1a2a40;
+    --cat1: #ff4d6d;
+    --cat1-dim: #ff4d6d18;
+    --cat2: #f59e0b;
+    --cat2-dim: #f59e0b18;
+    --cat3: #a855f7;
+    --cat3-dim: #a855f718;
+    --green: #00ff9d;
+    --green-dim: #00ff9d15;
+    --blue: #00d4ff;
+    --blue-dim: #00d4ff15;
+    --text: #e2e8f0;
+    --text-dim: #4a6080;
+    --text-mid: #8899aa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, #ff4d6d08 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, #00d4ff06 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 16px; position: relative; z-index: 1; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 36px; }
+  .header h1 {
+    font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--cat1), var(--cat2), var(--blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+  }
+
+  /* Search */
+  .search-wrap { position: relative; max-width: 480px; margin: 0 auto 28px; }
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px 12px 42px;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--blue); }
+  .search-wrap input::placeholder { color: var(--text-dim); }
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 1rem;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .tab {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-mid);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); border-color: #2a3f5f; }
+  .tab.active.cat1 { background: var(--cat1-dim); color: var(--cat1); border-color: var(--cat1)55; }
+  .tab.active.cat2 { background: var(--cat2-dim); color: var(--cat2); border-color: var(--cat2)55; }
+  .tab.active.cat3 { background: var(--cat3-dim); color: var(--cat3); border-color: var(--cat3)55; }
+  .tab.active.cattools { background: var(--green-dim); color: var(--green); border-color: var(--green)55; }
+  .tab.active.catflow { background: var(--blue-dim); color: var(--blue); border-color: var(--blue)55; }
+
+  /* Panels */
+  .panel { display: none; animation: fadeUp 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Category badge */
+  .cat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  .badge-cat1 { background: var(--cat1-dim); color: var(--cat1); border: 1px solid var(--cat1)33; }
+  .badge-cat2 { background: var(--cat2-dim); color: var(--cat2); border: 1px solid var(--cat2)33; }
+  .badge-cat3 { background: var(--cat3-dim); color: var(--cat3); border: 1px solid var(--cat3)33; }
+  .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid var(--green)33; }
+
+  /* Issue cards grid */
+  .issues-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+  .issue-card {
+    background: var(--surface);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: pointer;
+  }
+  .issue-card:hover { transform: translateY(-2px); }
+  .issue-card.cat1:hover { border-color: var(--cat1)44; }
+  .issue-card.cat2:hover { border-color: var(--cat2)44; }
+  .issue-card.cat3:hover { border-color: var(--cat3)44; }
+
+  .card-header {
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .icon-cat1 { background: var(--cat1-dim); }
+  .icon-cat2 { background: var(--cat2-dim); }
+  .icon-cat3 { background: var(--cat3-dim); }
+
+  .card-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 3px; }
+  .card-subtitle { font-size: 0.75rem; color: var(--text-mid); font-family: 'JetBrains Mono', monospace; }
+
+  .card-body { padding: 14px 18px; }
+
+  /* Gejala section */
+  .section-title {
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    margin-top: 12px;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  .symptom-list { display: flex; flex-direction: column; gap: 4px; }
+  .symptom {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-mid);
+    line-height: 1.4;
+  }
+  .symptom::before { content: '◆'; font-size: 0.5rem; margin-top: 4px; flex-shrink: 0; color: var(--text-dim); }
+
+  /* Steps */
+  .steps-list { display: flex; flex-direction: column; gap: 6px; }
+  .step-item {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .step-num {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .num-cat1 { background: var(--cat1-dim); color: var(--cat1); }
+  .num-cat2 { background: var(--cat2-dim); color: var(--cat2); }
+  .num-cat3 { background: var(--cat3-dim); color: var(--cat3); }
+
+  .step-text { color: var(--text-mid); }
+  .step-text strong { color: var(--text); font-weight: 600; }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--blue);
+  }
+
+  /* Expand toggle */
+  .expand-btn {
+    width: 100%;
+    padding: 10px 18px;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.75rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .expand-btn:hover { color: var(--text); background: var(--surface2); }
+  .expandable { display: none; padding: 0 18px 14px; }
+  .expandable.open { display: block; }
+
+  /* Tools table */
+  .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .tool-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .tool-card:hover { border-color: var(--green)44; transform: translateY(-2px); }
+  .tool-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 6px;
+  }
+  .tool-path {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    padding: 3px 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .tool-desc { font-size: 0.78rem; color: var(--text-mid); line-height: 1.5; }
+  .tool-commands { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .tool-cmd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--blue);
+    padding: 3px 8px;
+    background: var(--blue-dim);
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tool-cmd span { color: var(--text-dim); font-size: 0.65rem; text-align: right; }
+
+  /* Decision flow */
+  .flow-container { max-width: 680px; margin: 0 auto; }
+  .flow-node {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    text-align: center;
+    position: relative;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .flow-node.start { border-color: var(--cat1)55; background: var(--cat1-dim); color: var(--cat1); }
+  .flow-node.action { border-color: var(--blue)55; background: var(--blue-dim); }
+  .flow-node.check { border-color: var(--cat2)55; background: var(--cat2-dim); color: var(--cat2); }
+  .flow-node.end-ok { border-color: var(--green)55; background: var(--green-dim); color: var(--green); }
+  .flow-node.end-err { border-color: var(--cat1)55; background: var(--cat1-dim); color: var(--cat1); }
+
+  .flow-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 0;
+    gap: 2px;
+  }
+  .flow-line {
+    width: 2px;
+    height: 24px;
+    background: linear-gradient(to bottom, var(--border), var(--blue)66);
+  }
+  .flow-arrowhead { color: var(--blue); font-size: 0.7rem; }
+  .flow-label { font-size: 0.68rem; font-family: 'JetBrains Mono', monospace; color: var(--text-dim); }
+
+  .flow-branch {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: start;
+    margin: 6px 0;
+  }
+  .flow-branch-line {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .branch-label {
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .branch-yes { background: var(--green-dim); color: var(--green); }
+  .branch-no { background: var(--cat1-dim); color: var(--cat1); }
+  .branch-divider { width: 1px; background: var(--border); align-self: stretch; margin: 0 auto; }
+
+  /* No results */
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 600px) {
+    .issues-grid { grid-template-columns: 1fr; }
+    .tools-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>PI System Troubleshooting Guide</h1>
+    <p>// panduan diagnosa & solusi masalah lapangan</p>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Cari masalah, gejala, atau solusi..." oninput="filterCards()">
+  </div>
+
+  <div class="tabs">
+    <div class="tab active cat1" onclick="showTab('cat1', this)">🔴 Sering Terjadi</div>
+    <div class="tab cat2" onclick="showTab('cat2', this)">🟡 Cukup Sering</div>
+    <div class="tab cat3" onclick="showTab('cat3', this)">🟣 Jarang & Kritis</div>
+    <div class="tab cattools" onclick="showTab('tools', this)">🛠️ Tools</div>
+    <div class="tab catflow" onclick="showTab('flow', this)">📊 Decision Tree</div>
+  </div>
+
+  <!-- PANEL CAT 1 -->
+  <div class="panel active" id="panel-cat1">
+    <div id="cards-cat1" class="issues-grid">
+
+      <!-- Card 1.1 -->
+      <div class="issue-card cat1" data-search="tags tidak menerima data no data shutdown stuck heartbeat device status io rate interface opc">
+        <div class="card-header">
+          <div class="card-icon icon-cat1">📡</div>
+          <div>
+            <div class="card-title">Tags Tidak Menerima Data</div>
+            <div class="card-subtitle">1.1 — Interface / Connector Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">Value di PI Vision tidak berubah / stuck</div>
+            <div class="symptom">Nilai berubah jadi <code>No Data</code> atau <code>Shutdown</code></div>
+            <div class="symptom">Trend PI Vision flat / garis lurus</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat1">1</div><div class="step-text"><strong>Cek Health Points</strong> — Heartbeat cycling 1-15? Device Status = GOOD? IO Rate naik?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">2</div><div class="step-text"><strong>Cek Message Log</strong> — SMT → Operation → Message Logs</div></div>
+            <div class="step-item"><div class="step-num num-cat1">3</div><div class="step-text"><strong>Cek koneksi sumber data</strong> — OPC Server running? Network reachable? Ping IP?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">4</div><div class="step-text"><strong>Cek PI Point attributes</strong> — instrumenttag exact match? pointsource benar? scan = On?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">5</div><div class="step-text"><strong>Cek Network Manager Stats</strong> — Interface masih konek ke Data Archive?</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 1.2 -->
+      <div class="issue-card cat1" data-search="pi vision tidak bisa dibuka blank error 500 login loop icons iis application pool">
+        <div class="card-header">
+          <div class="card-icon icon-cat1">🖥️</div>
+          <div>
+            <div class="card-title">PI Vision Tidak Bisa Dibuka</div>
+            <div class="card-subtitle">1.2 — IIS / Web Application Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">Browser blank atau Error 500</div>
+            <div class="symptom">Login loop tidak berhenti</div>
+            <div class="symptom">Icons tidak muncul / broken image</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat1">1</div><div class="step-text"><strong>Cek IIS status</strong> — <code>iisreset /status</code> di CMD</div></div>
+            <div class="step-item"><div class="step-num num-cat1">2</div><div class="step-text"><strong>Cek Application Pool</strong> — IIS Manager → PIVisionServiceAppPool = Started?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">3</div><div class="step-text"><strong>Cek browser console</strong> — F12 → Network tab → ada 401/403/500?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">4</div><div class="step-text"><strong>Cek AF Service</strong> — services.msc → AFService = Running?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">5</div><div class="step-text"><strong>Restart IIS</strong> — <code>iisreset /restart</code></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 1.3 -->
+      <div class="issue-card cat1" data-search="koneksi pi server gagal access denied cannot connect firewall port 5450 5457">
+        <div class="card-header">
+          <div class="card-icon icon-cat1">🔌</div>
+          <div>
+            <div class="card-title">Koneksi ke PI Server Gagal</div>
+            <div class="card-subtitle">1.3 — Network / Auth Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">SMT tidak bisa connect ke Data Archive</div>
+            <div class="symptom">Error <code>Access Denied</code> saat login</div>
+            <div class="symptom">PI Vision "Cannot connect to Data Archive"</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat1">1</div><div class="step-text"><strong>Test port 5450</strong> — PowerShell: <code>(new-object net.sockets.tcpclient 'SERVER', 5450).connected</code></div></div>
+            <div class="step-item"><div class="step-num num-cat1">2</div><div class="step-text"><strong>Cek firewall</strong> — port 5450 (DA) dan 5457 (AF) terbuka?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">3</div><div class="step-text"><strong>Cek PI Services</strong> — SMT → Operation → PI Services semua Running?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">4</div><div class="step-text"><strong>Cek autentikasi</strong> — PI Mapping benar? Trust aktif? Kredensial Windows valid?</div></div>
+            <div class="step-item"><div class="step-num num-cat1">5</div><div class="step-text"><strong>Cek Network Manager</strong> — ada error di kolom ConStatus?</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div id="no-results-cat1" class="no-results" style="display:none">// tidak ada hasil ditemukan</div>
+  </div>
+
+  <!-- PANEL CAT 2 -->
+  <div class="panel" id="panel-cat2">
+    <div id="cards-cat2" class="issues-grid">
+
+      <!-- Card 2.1 -->
+      <div class="issue-card cat2" data-search="data hilang gap trend no data buffer subsystem archive tidak register">
+        <div class="card-header">
+          <div class="card-icon icon-cat2">📉</div>
+          <div>
+            <div class="card-title">Data Hilang / Gap di Trend</div>
+            <div class="card-subtitle">2.1 — Data Loss Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">Trend PI Vision ada gap kosong</div>
+            <div class="symptom">Data tidak ada untuk periode tertentu</div>
+            <div class="symptom"><code>No Data</code> untuk rentang waktu tertentu</div>
+          </div>
+          <div class="section-title">Kemungkinan Penyebab</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat2">A</div><div class="step-text"><strong>Interface mati</strong> selama periode tersebut → cek PI Message Log</div></div>
+            <div class="step-item"><div class="step-num num-cat2">B</div><div class="step-text"><strong>PI Buffer tidak terkonfigurasi</strong> → data hilang saat jaringan down</div></div>
+            <div class="step-item"><div class="step-num num-cat2">C</div><div class="step-text"><strong>Archive tidak ter-register</strong> → SMT → Archives → register file yang hilang</div></div>
+            <div class="step-item"><div class="step-num num-cat2">D</div><div class="step-text"><strong>Compression terlalu agresif</strong> → CompDev terlalu besar, data jarang di-archive</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2.2 -->
+      <div class="issue-card cat2" data-search="pi analysis tidak jalan calculated tags error formula af analysis backfill">
+        <div class="card-header">
+          <div class="card-icon icon-cat2">🧮</div>
+          <div>
+            <div class="card-title">PI Analysis Tidak Jalan</div>
+            <div class="card-subtitle">2.2 — Analysis Service Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">Calculated tags tidak update</div>
+            <div class="symptom">AF Analysis status = Error di PSE</div>
+            <div class="symptom">Formula menghasilkan nilai salah atau No Data</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat2">1</div><div class="step-text"><strong>Cek PI Analysis Service</strong> — SMT → PI Services → PI Analysis Service = Running?</div></div>
+            <div class="step-item"><div class="step-num num-cat2">2</div><div class="step-text"><strong>Cek status di PSE</strong> — PSE → Analyses → lihat error message per analysis</div></div>
+            <div class="step-item"><div class="step-num num-cat2">3</div><div class="step-text"><strong>Cek input tags</strong> — semua input menerima data? Ada yang No Data?</div></div>
+            <div class="step-item"><div class="step-num num-cat2">4</div><div class="step-text"><strong>Cek formula syntax</strong> — PSE → buka analysis → Preview output</div></div>
+            <div class="step-item"><div class="step-num num-cat2">5</div><div class="step-text"><strong>Backfill analysis</strong> — PSE → Analyses → klik kanan → Backfill untuk isi gap historis</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2.3 -->
+      <div class="issue-card cat2" data-search="disk space penuh archive shift low disk space restricted mode partisi">
+        <div class="card-header">
+          <div class="card-icon icon-cat2">💾</div>
+          <div>
+            <div class="card-title">Disk Space Hampir Penuh</div>
+            <div class="card-subtitle">2.3 — Storage Management Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">PI Message Log: <code>Low disk space warning</code></div>
+            <div class="symptom">Archive shift tidak terjadi otomatis</div>
+            <div class="symptom">Data Archive masuk restricted mode</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat2">1</div><div class="step-text"><strong>Cek ukuran archive</strong> — SMT → Operation → Archives → lihat ukuran file</div></div>
+            <div class="step-item"><div class="step-num num-cat2">2</div><div class="step-text"><strong>Cek Tuning Parameters</strong> — SMT → Tuning → <code>Archive_LowDiskSpaceMB</code></div></div>
+            <div class="step-item"><div class="step-num num-cat2">3</div><div class="step-text"><strong>Backup dulu</strong> → unregister → hapus archive lama (.arc + .ann)</div></div>
+            <div class="step-item"><div class="step-num num-cat2">4</div><div class="step-text"><strong>Ubah auto-archive path</strong> — Tuning → <code>Archive_AutoArchiveFileRoot = D:\PIArchives\</code></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2.4 -->
+      <div class="issue-card cat2" data-search="setpoint connector tidak record data vc-8000 connection error no data af hierarchy">
+        <div class="card-header">
+          <div class="card-icon icon-cat2">📳</div>
+          <div>
+            <div class="card-title">SETPOINT Connector Tidak Record</div>
+            <div class="card-subtitle">2.4 — SETPOINT / VC-8000 Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">Tags SETPOINT stuck atau No Data</div>
+            <div class="symptom">AF hierarchy tidak ter-update</div>
+            <div class="symptom">Connection status di Connector = Error</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat2">1</div><div class="step-text"><strong>Cek Connector UI</strong> — Connection status = Connected? Ada error message?</div></div>
+            <div class="step-item"><div class="step-num num-cat2">2</div><div class="step-text"><strong>Cek koneksi ke VC-8000</strong> — Ping IP SAM? Port 8001 terbuka?</div></div>
+            <div class="step-item"><div class="step-num num-cat2">3</div><div class="step-text"><strong>Cek Connector log</strong> — Options → Show Connector Logs</div></div>
+            <div class="step-item"><div class="step-num num-cat2">4</div><div class="step-text"><strong>Cek PI/AF Server settings</strong> — PI Server name benar? AF Server name benar?</div></div>
+            <div class="step-item"><div class="step-num num-cat2">5</div><div class="step-text"><strong>Restart service</strong> — Options → Open Services Dialog → Restart</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div id="no-results-cat2" class="no-results" style="display:none">// tidak ada hasil ditemukan</div>
+  </div>
+
+  <!-- PANEL CAT 3 -->
+  <div class="panel" id="panel-cat3">
+    <div id="cards-cat3" class="issues-grid">
+
+      <!-- Card 3.1 -->
+      <div class="issue-card cat3" data-search="data archive tidak bisa start pi services stopped pinetmgr event log startup error">
+        <div class="card-header">
+          <div class="card-icon icon-cat3">💀</div>
+          <div>
+            <div class="card-title">Data Archive Tidak Bisa Start</div>
+            <div class="card-subtitle">3.1 — Critical Startup Failure</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">Semua PI Services berstatus Stopped</div>
+            <div class="symptom">pinetmgr tidak running</div>
+            <div class="symptom">Windows Event Log: error saat startup</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat3">1</div><div class="step-text"><strong>Cek Windows Event Log</strong> — Event Viewer → Windows Logs → Application → cari error PI*</div></div>
+            <div class="step-item"><div class="step-num num-cat3">2</div><div class="step-text"><strong>Cek PI Message Log file</strong> — <code>C:\Program Files\PI\log\</code> → buka file .log terbaru</div></div>
+            <div class="step-item"><div class="step-num num-cat3">3</div><div class="step-text"><strong>Cek disk space</strong> — kalau C: penuh, DA tidak bisa start</div></div>
+            <div class="step-item"><div class="step-num num-cat3">4</div><div class="step-text"><strong>Cek license file</strong> — <code>C:\Program Files\PI\dat\pilicense.dat</code> ada dan tidak corrupt?</div></div>
+            <div class="step-item"><div class="step-num num-cat3">5</div><div class="step-text"><strong>Jalankan pisrvstart.bat</strong> — <code>C:\Program Files\PI\adm\pisrvstart.bat</code> → lihat error di CMD</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3.2 -->
+      <div class="issue-card cat3" data-search="archive corruption corrupt archiving flag piartool data hilang tiba tiba">
+        <div class="card-header">
+          <div class="card-icon icon-cat3">🗃️</div>
+          <div>
+            <div class="card-title">Archive Corruption</div>
+            <div class="card-subtitle">3.2 — Data Integrity Issue</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom"><code>piartool -as</code> menunjuk Archiving Flag = 0</div>
+            <div class="symptom">Error "archive file corrupt" di message log</div>
+            <div class="symptom">Data hilang tiba-tiba untuk rentang tertentu</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat3">1</div><div class="step-text"><strong>Cek Archiving Flag</strong> — CMD: <code>cd %piserver%\adm</code> → <code>piartool -as</code> → Flag harus = 3</div></div>
+            <div class="step-item"><div class="step-num num-cat3">2</div><div class="step-text"><strong>Interpretasi flag</strong> — 0=tidak archive, 1=historic, 2=future, 3=keduanya (normal DA 2015+)</div></div>
+            <div class="step-item"><div class="step-num num-cat3">3</div><div class="step-text"><strong>Backup dulu</strong> sebelum apapun! Jangan coba repair tanpa backup</div></div>
+            <div class="step-item"><div class="step-num num-cat3">4</div><div class="step-text"><strong>Unregister archive corrupt</strong> → register dari backup yang bersih</div></div>
+            <div class="step-item"><div class="step-num num-cat3">5</div><div class="step-text"><strong>Hubungi AVEVA Support</strong> — jangan repair sendiri untuk pertama kali</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3.3 -->
+      <div class="issue-card cat3" data-search="security akses ditolak access denied user tidak bisa login mapping trust password expired">
+        <div class="card-header">
+          <div class="card-icon icon-cat3">🔐</div>
+          <div>
+            <div class="card-title">Akses Ditolak Tiba-tiba</div>
+            <div class="card-subtitle">3.3 — Security / Auth Failure</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="section-title">Gejala</div>
+          <div class="symptom-list">
+            <div class="symptom">User tiba-tiba tidak bisa login ke PI System</div>
+            <div class="symptom"><code>Access Denied</code> padahal sebelumnya bisa</div>
+            <div class="symptom">PI Vision menampilkan data kosong untuk semua tag</div>
+          </div>
+          <div class="section-title">Urutan Cek</div>
+          <div class="steps-list">
+            <div class="step-item"><div class="step-num num-cat3">1</div><div class="step-text"><strong>Cek Network Manager Stats</strong> — kolom Identity kosong? kolom Trust berubah?</div></div>
+            <div class="step-item"><div class="step-num num-cat3">2</div><div class="step-text"><strong>Cek PI Mapping</strong> — SMT → Security → Mappings & Trusts → masih ada?</div></div>
+            <div class="step-item"><div class="step-num num-cat3">3</div><div class="step-text"><strong>Cek Windows account</strong> — password expired? account disabled di Active Directory?</div></div>
+            <div class="step-item"><div class="step-num num-cat3">4</div><div class="step-text"><strong>Cek Security Settings slider</strong> — SMT → Security → Security Settings → level dinaikkan?</div></div>
+            <div class="step-item"><div class="step-num num-cat3">5</div><div class="step-text"><strong>Cek Database Security ACL</strong> — ada perubahan permissions? PIWorld masih punya read?</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div id="no-results-cat3" class="no-results" style="display:none">// tidak ada hasil ditemukan</div>
+  </div>
+
+  <!-- PANEL TOOLS -->
+  <div class="panel" id="panel-tools">
+    <div class="tools-grid">
+
+      <div class="tool-card">
+        <div class="tool-name">SMT Message Logs</div>
+        <div class="tool-path">SMT → Operation → Message Logs</div>
+        <div class="tool-desc">Log semua error dan event dari Data Archive, PI Interfaces, dan client apps. Selalu cek ini pertama kali.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">pigetmsg -f <span>live log di CMD</span></div>
+          <div class="tool-cmd">pigetmsg -st *-1h <span>log 1 jam terakhir</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">Network Manager Statistics</div>
+        <div class="tool-path">SMT → Operation → Network Manager Statistics</div>
+        <div class="tool-desc">Lihat semua koneksi aktif ke Data Archive — siapa yang konek, pakai autentikasi apa, dan status koneksinya.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">ConStatus = [0] Success <span>koneksi normal</span></div>
+          <div class="tool-cmd">Identity kosong <span>⚠️ pakai Trust/piadmin</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">piartool</div>
+        <div class="tool-path">cd %piserver%\adm → piartool</div>
+        <div class="tool-desc">Command line tool untuk monitoring statistik Data Archive secara real-time.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">piartool -ss <span>snapshot statistics</span></div>
+          <div class="tool-cmd">piartool -qs <span>event queue stats</span></div>
+          <div class="tool-cmd">piartool -as <span>archive statistics</span></div>
+          <div class="tool-cmd">piartool -al <span>archive list</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">pibufss</div>
+        <div class="tool-path">cd %pihome%\bin → pibufss</div>
+        <div class="tool-desc">Monitoring dan control PI Buffer Subsystem. Dipakai untuk diagnosa data loss saat jaringan down.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">pibufss -cfg <span>status buffering</span></div>
+          <div class="tool-cmd">pibufss -qs <span>buffer queue stats</span></div>
+          <div class="tool-cmd">pibufss -bc stop <span>simulasi DA down</span></div>
+          <div class="tool-cmd">pibufss -bc start <span>flush buffer</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">PowerShell Port Test</div>
+        <div class="tool-path">PowerShell as Administrator</div>
+        <div class="tool-desc">Test apakah port PI System terbuka dari client ke server. Cara tercepat diagnosa masalah firewall.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">(new-object net.sockets.tcpclient 'SERVER',5450).connected <span>test port DA</span></div>
+          <div class="tool-cmd">(new-object net.sockets.tcpclient 'SERVER',5457).connected <span>test port AF</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">IIS Manager</div>
+        <div class="tool-path">Start → IIS Manager (inetmgr)</div>
+        <div class="tool-desc">Kelola PI Vision web application. Dipakai untuk troubleshoot PI Vision tidak bisa dibuka.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">iisreset /status <span>cek status IIS</span></div>
+          <div class="tool-cmd">iisreset /restart <span>restart IIS</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">pisrvstart / pisrvstop</div>
+        <div class="tool-path">C:\Program Files\PI\adm\</div>
+        <div class="tool-desc">Cara yang benar untuk start dan stop Data Archive. Memastikan semua subsystem shutdown dalam urutan yang tepat.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">pisrvstart.bat <span>start Data Archive</span></div>
+          <div class="tool-cmd">pisrvstop.bat <span>stop Data Archive</span></div>
+        </div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-name">Windows Event Viewer</div>
+        <div class="tool-path">Start → Event Viewer (eventvwr)</div>
+        <div class="tool-desc">Log sistem Windows untuk diagnosa masalah level OS. AF Application Service dan PI Analysis Service menulis log di sini.</div>
+        <div class="tool-commands">
+          <div class="tool-cmd">Windows Logs → Application <span>error PI apps</span></div>
+          <div class="tool-cmd">App & Services → AF <span>AF Service logs</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANEL FLOW -->
+  <div class="panel" id="panel-flow">
+    <div class="flow-container">
+
+      <div style="margin-bottom: 20px;">
+        <span class="cat-badge badge-green">Universal Troubleshooting Flow</span>
+        <p style="font-size: 0.8rem; color: var(--text-mid); margin-top: 6px;">Gunakan alur ini sebagai panduan awal setiap kali ada masalah di PI System</p>
+      </div>
+
+      <div class="flow-node start">⚠️ Ada Masalah di PI System</div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node action">📋 STEP 1 — Cek Message Log<br><small style="font-weight:400; font-size:0.75rem; color: var(--text-mid)">SMT → Operation → Message Logs</small></div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node check">Ada error message?</div>
+
+      <div class="flow-branch">
+        <div class="flow-branch-line">
+          <span class="branch-label branch-yes">YA</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--green)44;"></div>
+          <div class="flow-node end-ok" style="font-size:0.8rem;">🔍 Google error code<br>techsupport.osisoft.com<br>PI Square forum</div>
+        </div>
+        <div class="branch-divider"></div>
+        <div class="flow-branch-line">
+          <span class="branch-label branch-no">TIDAK</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--cat1)44;"></div>
+          <div class="flow-node" style="font-size:0.8rem; border-color: var(--blue)44;">Lanjut ke STEP 2 ↓</div>
+        </div>
+      </div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node action">🌐 STEP 2 — Cek Network Manager Statistics<br><small style="font-weight:400; font-size:0.75rem; color: var(--text-mid)">SMT → Operation → Network Manager Statistics</small></div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node check">Koneksi terputus?</div>
+
+      <div class="flow-branch">
+        <div class="flow-branch-line">
+          <span class="branch-label branch-yes">YA</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--green)44;"></div>
+          <div class="flow-node end-ok" style="font-size:0.8rem;">🔌 Cek network<br>Cek firewall<br>Test port 5450/5457</div>
+        </div>
+        <div class="branch-divider"></div>
+        <div class="flow-branch-line">
+          <span class="branch-label branch-no">TIDAK</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--cat1)44;"></div>
+          <div class="flow-node" style="font-size:0.8rem; border-color: var(--blue)44;">Lanjut ke STEP 3 ↓</div>
+        </div>
+      </div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node action">⚙️ STEP 3 — Cek PI Services<br><small style="font-weight:400; font-size:0.75rem; color: var(--text-mid)">SMT → Operation → PI Services</small></div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node check">Ada service yang Stopped?</div>
+
+      <div class="flow-branch">
+        <div class="flow-branch-line">
+          <span class="branch-label branch-yes">YA</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--green)44;"></div>
+          <div class="flow-node end-ok" style="font-size:0.8rem;">▶ Start service<br>Cek kenapa stop<br>Lihat Event Log</div>
+        </div>
+        <div class="branch-divider"></div>
+        <div class="flow-branch-line">
+          <span class="branch-label branch-no">TIDAK</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--cat1)44;"></div>
+          <div class="flow-node" style="font-size:0.8rem; border-color: var(--blue)44;">Lanjut ke STEP 4 ↓</div>
+        </div>
+      </div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node action">🔎 STEP 4 — Cek Konfigurasi Spesifik<br><small style="font-weight:400; font-size:0.75rem; color: var(--text-mid)">Sesuai kategori masalah — lihat tab Sering/Cukup/Kritis</small></div>
+
+      <div class="flow-arrow"><div class="flow-line"></div><div class="flow-arrowhead">▼</div></div>
+
+      <div class="flow-node check">Masalah terselesaikan?</div>
+
+      <div class="flow-branch">
+        <div class="flow-branch-line">
+          <span class="branch-label branch-yes">YA</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--green)44;"></div>
+          <div class="flow-node end-ok" style="font-size:0.8rem;">✅ Dokumentasikan solusi<br>Update runbook</div>
+        </div>
+        <div class="branch-divider"></div>
+        <div class="flow-branch-line">
+          <span class="branch-label branch-no">TIDAK</span>
+          <div class="flow-line" style="width:2px; height:20px; background: var(--cat1)44;"></div>
+          <div class="flow-node end-err" style="font-size:0.8rem;">📞 Hubungi AVEVA Support<br>Siapkan: log files +<br>versi software +<br>Serial Number DA</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let currentTab = 'cat1';
+
+  function showTab(name, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    el.classList.add('active');
+    currentTab = name;
+    document.getElementById('searchInput').value = '';
+    resetVisibility();
+  }
+
+  function filterCards() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const cats = ['cat1', 'cat2', 'cat3'];
+
+    // Show all panels when searching
+    if (q.length > 0) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+
+      cats.forEach(cat => {
+        const panel = document.getElementById('panel-' + cat);
+        const cards = document.querySelectorAll(`#cards-${cat} .issue-card`);
+        let visible = 0;
+
+        cards.forEach(card => {
+          const searchText = card.dataset.search + ' ' +
+            card.innerText.toLowerCase();
+          if (searchText.includes(q)) {
+            card.style.display = '';
+            visible++;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+
+        panel.classList.add('active');
+        document.getElementById('no-results-' + cat).style.display = visible === 0 ? 'block' : 'none';
+      });
+    } else {
+      resetVisibility();
+      showTab(currentTab, document.querySelector('.tab.active') || document.querySelector('.tab'));
+    }
+  }
+
+  function resetVisibility() {
+    document.querySelectorAll('.issue-card').forEach(c => c.style.display = '');
+    ['cat1', 'cat2', 'cat3'].forEach(cat => {
+      const el = document.getElementById('no-results-' + cat);
+      if (el) el.style.display = 'none';
+    });
+  }
+</script>
+</body>
+</html>
